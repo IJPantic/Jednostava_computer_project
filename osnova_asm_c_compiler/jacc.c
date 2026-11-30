@@ -5,6 +5,9 @@
 7. November, 2026.
 8. November, 2026.
 10. November, 2026.
+11. November, 2026.
+12. November, 2026.
+30. November, 2026.
 */
 
 /*
@@ -16,6 +19,19 @@ TODO's
 #include <stdlib.h>
 #include <string.h>
 
+//STRUCTURES
+typedef struct
+{
+    char* pointer;
+    int size;
+} token;
+
+typedef struct
+{
+    token* pointer;
+    int size;
+} instruction;
+
 //GLOBAL VARIABLES
 char* input_file_path;
 char* output_file_path;
@@ -23,32 +39,31 @@ char* input_flag;
 
 char* input_text_buffer;
 
-char** token_list;
-int token_num;
+token* token_list;
+int token_list_len;
 
-char*** instruction_list;
-int* instruction_len_list;
-int instruction_num;
+instruction* inst_list;
+int inst_list_len;
 
 //UTILITY FUNCTIONS DECLARATION
-void insert_instruction(int start_index, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num);
-void delete_instruction(int start_index, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num);
+void insert_token(token** p_inst, int index, token** p_token);
+void insert_inst(instruction** p_inst_list, int index, instruction** p_inst);
 
-void insert_token(int start_index, char**** p_instruction_list, int** p_instruction_len_list);
-void delete_token(int start_index, char**** p_instruction_list, int** p_instruction_len_list);
+void delete_token(token** p_inst, int index);
+void delete_inst(instruction** p_inst_list, int index);
 
 //COMPILING FUNCTIONS DECLARATION
 void user_input(int argc, char** argv, char** p_input_file_path, char** p_output_file_path, char** p_input_flag);
 
 void input_file_manipulation(char* input_file_path, char** p_input_text_buffer);
 
-void tokenizer(char* input_text_buffer, char*** p_token_list, int* p_token_num);
+void tokenizer(char* input_text_buffer, token** p_token_list, int* p_token_list_len);
 
-void lexer(char** token_list, int token_num, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num);
+void lexer(token* token_list, int token_list_len, instruction** p_inst_list, int* p_inst_list_len);
 
-void parser(char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num);
+void parser(instruction** p_inst_list, int* p_inst_list_len);
 
-void generator(char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num);
+void generator(instruction** p_inst_list, int* p_inst_list_len);
 
 void output_file_manipulation(char* output_file_path, char* input_flag);
 
@@ -78,13 +93,27 @@ void operation_parser();
 //MAIN
 int main(int argc, char** argv)
 {
+    //USER INPUT
     user_input(argc, argv, &input_file_path, &output_file_path, &input_flag);
 
+    printf("TEST (user_input)\n");
+    printf("input_file_path: %s\noutput_file_path: %s\ninput_flag: %s\n", input_file_path, output_file_path, input_flag);
+    printf("\n");
+
+    //INPUT FILE MANIPULATION
     input_file_manipulation(input_file_path, &input_text_buffer);
 
-    tokenizer(input_text_buffer, &token_list, &token_num);
+    printf("TEST (input_file_manipulation)\n");
+    printf("input_text_buffer:\n%s\n", input_text_buffer);
+    printf("\n");
 
-    lexer(token_list, token_num, &instruction_list, &instruction_len_list, &instruction_num);
+    tokenizer(input_text_buffer, &token_list, &token_list_len);
+
+    printf("TEST (tokenizer)\n");
+    printf("token_list_len:\n%d\n", token_list_len);
+    printf("\n");
+
+    //lexer(token_list, token_num, &instruction_list, &instruction_len_list, &instruction_num);
 
     //parser(&instruction_list, &instruction_len_list, &instruction_num);
 
@@ -92,123 +121,88 @@ int main(int argc, char** argv)
 
     //output_file_manipulation(output_file_path, input_flag);
 
-    printf("TESTS (user_input):\ninput_file_path: %s\noutput_file_path: %s\ninput_flag:\n%s\n\n", input_file_path, output_file_path, input_flag);
-
-    printf("TESTS (input_file_manipulation):\ninput_text_buffer: %s\n\n", input_text_buffer);
-
-    printf("TESTS (tokenizer):\ntoken_num: %d\n", token_num);
-    for(int i=0; i<token_num; i++) printf("token_list (index %d): %s\n", i, token_list[i]);
-    printf("\n");
-
-    printf("TESTS 1 (lexer):\ninstruction_num: %d\n", instruction_num);
-    for(int i=0; i<instruction_num; i++)
-    {
-        printf("instruction_list (index %d): ", i);
-
-        for(int j=0; j<instruction_len_list[i]; j++) printf("(%d):%s ", j, instruction_list[i][j]);
-        printf("\n");
-    }
-    printf("\n\n");
-
-    insert_instruction(7, &instruction_list, &instruction_len_list, &instruction_num);
-
-    printf("TESTS 2 (lexer):\ninstruction_num: %d\n", instruction_num);
-    for(int i=0; i<instruction_num; i++)
-    {
-        printf("instruction_list (index %d): ", i);
-
-        for(int j=0; j<instruction_len_list[i]; j++) printf("(%d):%s ", j, instruction_list[i][j]);
-        printf("\n");
-    }
-    printf("\n\n");
-
     return 0;
 }
-
+/*
 //UTILITY FUNCTIONS DEFINITIONS
-void insert_instruction(int start_index, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num)
+void insert_p_element(int insert_index, char*** p_element_list, int** p_element_len_list, char* element)
 {
     //Creating temporay memory block
-    char*** tmp_instruction_list = malloc(sizeof(char**) * ((*p_instruction_num)+1));
-    int* tmp_instruction_len_list = malloc(sizeof(int) * ((*p_instruction_num)+1));
+    char** tmp_element_list = malloc(sizeof(char*) * (+1));
+    int* tmp_element_len_list = malloc(sizeof(int) * (+1));
 
     //Copying from current to temporay
-    int instruction_i = 0;
-    int tmp_instruction_i = 0;
+    int element_i = 0;
+    int tmp_element_i = 0;
     
-    for(instruction_i; instruction_i<(*p_instruction_num); instruction_i++)
+    for(element_i; element_i<1; element_i++)
     {
-        if(instruction_i==start_index) tmp_instruction_i++; //shift everthing by 1
-
-        tmp_instruction_list[tmp_instruction_i] = (*p_instruction_list)[instruction_i];
-        tmp_instruction_len_list[tmp_instruction_i] = (*p_instruction_len_list)[instruction_i];
-
-        tmp_instruction_i++;
-    }
-
-    //Cleaning up old memory block
-    free(*p_instruction_list);
-    free(*p_instruction_len_list);
-
-    (*p_instruction_num)++;
-
-    //Creating new memory block
-    (*p_instruction_list) =  malloc(sizeof(char**) * (*p_instruction_num));
-    memcpy((*p_instruction_list), tmp_instruction_list, sizeof(char**) * (*p_instruction_num));
-
-    (*p_instruction_len_list) = malloc(sizeof(int) * (*p_instruction_num));
-    memcpy((*p_instruction_len_list), tmp_instruction_len_list, sizeof(int) * (*p_instruction_num));
-}
-
-void delete_instruction(int start_index, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num)
-{
-    //Creating temporay memory block
-    char*** tmp_instruction_list = malloc(sizeof(char**) * ((*p_instruction_num)-1));
-    int* tmp_instruction_len_list = malloc(sizeof(int) * ((*p_instruction_num)-1));
-
-    //Copying from current to temporay
-    int instruction_i = 0;
-    int tmp_instruction_i = 0;
-    
-    for(instruction_i; instruction_i<(*p_instruction_num); instruction_i++)
-    {
-        if(instruction_i!=start_index)
+        if(element_i==insert_index) //shift everthing by 1
         {
-            tmp_instruction_list[tmp_instruction_i] = (*p_instruction_list)[instruction_i];
-            tmp_instruction_len_list[tmp_instruction_i] = (*p_instruction_len_list)[instruction_i];
-
-            tmp_instruction_i++;
-
-        }else //free unused tokens
-        {
-            for(int i=0; i<(*p_instruction_len_list)[instruction_i]; i++) free((*p_instruction_list)[instruction_i][i]);
+            tmp_element_list[tmp_element_i] = element;
+            tmp_element_len_list[tmp_element_i] = 3;
+            tmp_element_i++;
         }
+
+        tmp_element_list[tmp_element_i] = (*p_element_list)[element_i];
+        tmp_element_len_list[tmp_element_i] = (*p_element_len_list)[element_i];
+
+        tmp_element_i++;
     }
 
     //Cleaning up old memory block
-    free(*p_instruction_list);
-    free(*p_instruction_len_list);
+    free(*p_element_list);
+    free(*p_element_len_list);
 
-    (*p_instruction_num)--;
+    //(*p_element_num)++;
 
     //Creating new memory block
-    (*p_instruction_list) =  malloc(sizeof(char**) * (*p_instruction_num));
-    memcpy((*p_instruction_list), tmp_instruction_list, sizeof(char**) * (*p_instruction_num));
+    (*p_element_list) =  malloc(sizeof(char*) * 1);
+    memcpy((*p_element_list), tmp_element_list, sizeof(char*) * 1);
 
-    (*p_instruction_len_list) = malloc(sizeof(int) * (*p_instruction_num));
-    memcpy((*p_instruction_len_list), tmp_instruction_len_list, sizeof(int) * (*p_instruction_num));
+    (*p_element_len_list) = malloc(sizeof(int) * 1);
+    memcpy((*p_element_len_list), tmp_element_len_list, sizeof(int) * 1);
 }
 
-void insert_token(int start_index, char**** p_instruction_list, int** p_instruction_len_list)
+void insert_p2_element(int insert_index, char**** p_element_list, int** p_element_len_list, int* p_element_num, char** element)
 {
+    //Creating temporay memory block
+    char*** tmp_element_list = malloc(sizeof(char**) * ((*p_element_num)+1));
+    int* tmp_element_len_list = malloc(sizeof(int) * ((*p_element_num)+1));
 
+    //Copying from current to temporay
+    int element_i = 0;
+    int tmp_element_i = 0;
+    
+    for(element_i; element_i<(*p_element_num); element_i++)
+    {
+        if(element_i==insert_index) //shift everthing by 1
+        {
+            tmp_element_list[tmp_element_i] = element;
+            tmp_element_len_list[tmp_element_i] = 3;
+            tmp_element_i++;
+        }
+
+        tmp_element_list[tmp_element_i] = (*p_element_list)[element_i];
+        tmp_element_len_list[tmp_element_i] = (*p_element_len_list)[element_i];
+
+        tmp_element_i++;
+    }
+
+    //Cleaning up old memory block
+    free(*p_element_list);
+    free(*p_element_len_list);
+
+    (*p_element_num)++;
+
+    //Creating new memory block
+    (*p_element_list) =  malloc(sizeof(char**) * (*p_element_num));
+    memcpy((*p_element_list), tmp_element_list, sizeof(char**) * (*p_element_num));
+
+    (*p_element_len_list) = malloc(sizeof(int) * (*p_element_num));
+    memcpy((*p_element_len_list), tmp_element_len_list, sizeof(int) * (*p_element_num));
 }
-
-void delete_token(int start_index, char**** p_instruction_list, int** p_instruction_len_list)
-{
-
-}
-
+*/
 //COMPILING FUNCTIONS DEFINITIONS
 void user_input(int argc, char** argv, char** p_input_file_path, char** p_output_file_path, char** p_input_flag)
 {
@@ -311,7 +305,7 @@ void input_file_manipulation(char* input_file_path, char** p_input_text_buffer)
     return;
 }
 
-void tokenizer(char* input_text_buffer, char*** p_token_list, int* p_token_num)
+void tokenizer(char* input_text_buffer, token** p_token_list, int* p_token_list_len)
 {
     int text_len = strlen(input_text_buffer);
 
@@ -322,7 +316,7 @@ void tokenizer(char* input_text_buffer, char*** p_token_list, int* p_token_num)
     int token_len;
 
     int token_i;
-    *p_token_num = 0;
+    *p_token_list_len = 0;
 
     char current_char;
     int delimiter;
@@ -331,7 +325,7 @@ void tokenizer(char* input_text_buffer, char*** p_token_list, int* p_token_num)
     int round = 0;
     for(round; round<2; round++)
     {
-        if(round) *p_token_list = malloc(sizeof(char*) * (*p_token_num));
+        if(round) *p_token_list = malloc(sizeof(token) * (*p_token_list_len));
 
         //Extracting tokens
         token_i = 0;
@@ -344,25 +338,29 @@ void tokenizer(char* input_text_buffer, char*** p_token_list, int* p_token_num)
 
             switch(current_char)
             {
+                case '\n': delimiter = 1; break;
+                case '.': delimiter = 1; break;
+                case ':': delimiter = 1; break;
+                case ',': delimiter = 1; break;
+                case ';': delimiter = 1; break;
+                case '[': delimiter = 1; break;
+                case ']': delimiter = 1; break;
+                case '(': delimiter = 1; break;
+                case ')': delimiter = 1; break;
+                case ' ': delimiter = 1; break;
+                case '\t': delimiter = 1; break;
                 case '+': delimiter = 1; break;
                 case '-': delimiter = 1; break;
                 case '*': delimiter = 1; break;
                 case '/': delimiter = 1; break;
-                case '!': delimiter = 1; break;
+                case '<': delimiter = 1; break;
+                case '>': delimiter = 1; break;
                 case '&': delimiter = 1; break;
                 case '|': delimiter = 1; break;
                 case '^': delimiter = 1; break;
-                case '(': delimiter = 1; break;
-                case ')': delimiter = 1; break;
-                case '[': delimiter = 1; break;
-                case ']': delimiter = 1; break;
-                case '.': delimiter = 1; break;
-                case ',': delimiter = 1; break;
-                case ':': delimiter = 1; break;
-                case ';': delimiter = 1; break;
-                case ' ': delimiter = 1; break;
-                case '\t': delimiter = 1; break;
-                case '\n': delimiter = 1; break;
+                case '!': delimiter = 1; break;
+                case '\'': delimiter = 1; break;
+                case '\"': delimiter = 1; break;
                 case '$': delimiter = 1; break;
                 case '#': delimiter = 1; break;
                 case '%': delimiter = 1; break;
@@ -373,54 +371,41 @@ void tokenizer(char* input_text_buffer, char*** p_token_list, int* p_token_num)
             //Count tokens
             if(delimiter)
             {
-                token_len = token_end_pnt - token_start_pnt;
+                
+                //printf(" -> usporedba: %c %c\n", current_char, last_delimiter);
+                if(current_char==last_delimiter){token_end_pnt++;token_start_pnt = token_end_pnt;continue;}
 
-                if(token_len) //Word Token
-                {
-                    if(round)
-                    {
-                        memcpy(tmp_token, input_text_buffer + token_start_pnt, token_len); //Extracting token
-                        tmp_token[token_len] = '\0';
-
-                        (*p_token_list)[token_i] = (char*)malloc(token_len); //Adding token
-                        strcpy((*p_token_list)[token_i], tmp_token);
-
-                    }else
-                    {
-                        (*p_token_num)++;
-                    }
-
-                    token_i++;
-                    last_delimiter = 'x'; //Reset delimiter
-                }
-
-                if(current_char!=last_delimiter) //Delimiter token
-                {
-                    if(round)
-                    {
-                        tmp_token[0] = current_char;
-                        tmp_token[1] = '\0';
-
-                        (*p_token_list)[token_i] = (char*)malloc(token_len);
-                        strcpy((*p_token_list)[token_i], tmp_token);
-
-                    }else
-                    {
-                        (*p_token_num)++;
-                    }
-
-                    token_i++;
-                    last_delimiter = current_char;
-                }
-
+                //extract token
+                token_len = token_end_pnt-token_start_pnt;
+                if(!token_len){token_end_pnt++;token_start_pnt = token_end_pnt;continue;}
+                memset(tmp_token, 0, 256);
+                
+                memcpy(tmp_token, input_text_buffer+token_start_pnt, token_len);
                 token_start_pnt = token_end_pnt+1;
-            }
+                printf("%s", tmp_token);
+                printf(";len:%d\n", token_len);
 
-            token_end_pnt++;
+                if(!round)
+                {
+                    (*p_token_list_len)++;
+
+                }else
+                {
+                    (*p_token_list)[token_i] = (token){tmp_token, 2};
+                }
+
+                last_delimiter = current_char;
+                token_end_pnt++;
+
+            }else
+            {
+                token_end_pnt++;
+                last_delimiter = 'x';
+            }
         }
     }
 }
-
+/*
 void lexer(char** token_list, int token_num, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num)
 {
     int instruction_start_pnt;
@@ -581,4 +566,5 @@ void operation_parser()
 {
 
 }
+*/
 

@@ -1,9 +1,8 @@
 ;Program odbrojavanja semafora za pjesake i promet koristeci interrupt
 ;7.11.2026. Ivan Jonjic (IJPantic na github-u)
 
-.section text
+section.text
 
-_start:
     .setup
         int rst ;izađi iz interrupt moda
 

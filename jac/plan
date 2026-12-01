@@ -1,0 +1,208 @@
+
+//GLOBAL VARIABLES
+char* input_file_path;
+char* output_file_path;
+char* input_flag;
+
+char* input_text_buffer;
+
+char** token_list;
+int token_num;
+
+char*** instruction_list;
+int* instruction_len_list;
+int instruction_num;
+
+//UTILITY FUNCTIONS
+insert_instructions(start_index, p_instruction_list);
+delete_instructions(start_index, end_index);
+
+insert_tokens(start_index, p_token_list);
+delete_tokens(start_index, end_index);
+
+//MAIN
+main(int argc, char** argc)
+{
+    user_input(argc, argv, &input_file_path, &output_file_path, &input_flag);
+
+    input_file_manipulation(input_file_path, &input_text_buffer);
+
+    tokenizer(input_text_buffer, &token_list, &token_num);
+
+    lexer(token_list, token_num, &instruction_list, &instruction_len_list, &instruction_num);
+
+    parser(&instruction_list, &instruction_len_list, &instruction_num);
+
+    generator(&instruction_list, &instruction_len_list, &instruction_num);
+
+    output_file_manipulation(output_file_path, input_flag);
+}
+
+//PARSER
+parser(char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num)
+{
+    comment_parser();
+
+    stack_parser();
+
+    heap_parser();
+
+    include_parser();
+
+    macrodef_parser();
+
+    macro_parser();
+
+    define_parser();
+
+    label_parser();
+
+    variable_parser();
+
+    base_parser();
+
+    operation_parser();
+}
+
+instructions:
+MOV [destination], [source], [operation]\n
+;[comment]\n
+INT [action]\n
+CMP [condition], [source], [operation]\n
+JMP [address]\n
+WAIT [cycles], [label]\n
+[name] DW [value]\n
+[name] DS [content]\n
+[parent].[name]\n
+
+compiler-directives:
+%heap [size]\n
+%stack [size]\n
+%include [path]\n
+%define [name], [content]\n
+%defmacro [name], [arguments]\n [instructions] %end\n (npr. %defmacro syscall, code\n mov a, %code\n int set\n %end\n)
+%macro [name], [arguments]\n
+
+values:
+0x[value]
+0b[value]
+[integer]
+[pointer]$[address]
+[pointer]#[sector+address]
+'[character]'
+"[string]"
+
+operators(compiler-time):
+[a]+[b]
+[a]-[b]
+[a]<[times]
+[a]>[times]
+[a] [b]
+[a]&[b]
+[a]|[b]
+[a]^[b]
+![a]
+[a]*[b]
+[a]/[b]
+[a]%[b]
+([content])
+[[part]]
+
+actions:
+SET
+RST
+
+conditions:
+NEG
+CO
+EQU
+INTM
+
+operations(alu):
++1
+-1
+!
+ADD
+SUB
+ADD+1
+SUB-1
+OR
+OR+1
+OR!
+!OR
+!OR+1
+AND
+AND-1
+AND!
+!AND
+!AND-1
+NOR
+XOR
+XNOR
+NAND
+<
+<+1
+OR+A
+OR+A+1
+!OR+A+1
+AND+A
+AND+A+1
+!AND+A+1
+!OR+AND
+!OR+AND+1
+!AND+OR
+!AND+OR+1
+
+destinations:
+PCI
+API
+PC
+AP
+PNT0
+PNT1
+PNT2
+PNT3
+R0
+R1
+R2
+R3
+SCT0
+SCT1
+SCT2
+SCT3
+[ADRD]
+A
+X
+
+sources:
+PCI
+API
+PC
+AP
+PNT0
+PNT1
+PNT2
+PNT3
+R0
+R1
+R2
+R3
+SCT0
+SCT1
+SCT2
+SCT3
+[ADRD]
+A
+INTB
+X
+
+token delimiters -> \n.:,;[]() \t+-*/<>&|^!''""$#%
+instruction delimiters -> \n;
+
+heap
+#
+stack
+data
+text
+
+to je sve section (pocinje od 0)

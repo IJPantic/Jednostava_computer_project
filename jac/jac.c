@@ -8,6 +8,7 @@
 11. November, 2026.
 12. November, 2026.
 30. November, 2026.
+1. December, 2026.
 */
 
 /*
@@ -111,6 +112,13 @@ int main(int argc, char** argv)
 
     printf("TEST (tokenizer)\n");
     printf("token_list_len:\n%d\n", token_list_len);
+    printf("\n");
+    for(int i=0; i<token_list_len; i++)
+    {
+        for(int j=0; j<token_list[i].size; j++)
+            printf("%c", token_list[i].pointer[j]);
+        printf("\n");
+    }
     printf("\n");
 
     //lexer(token_list, token_num, &instruction_list, &instruction_len_list, &instruction_num);
@@ -309,8 +317,122 @@ void tokenizer(char* input_text_buffer, token** p_token_list, int* p_token_list_
 {
     int text_len = strlen(input_text_buffer);
 
-    char tmp_token[256];
+    int token_start_pnt;
+    int token_end_pnt;
+    int token_len;
 
+    int token_i;
+    *p_token_list_len = 0;
+
+    char current_char;
+    int delimiter;
+    char last_delimiter = 'x';
+
+    int round = 0;
+    for(round; round<2; round++)
+    {
+        if(round) *p_token_list = malloc(sizeof(token)* (*p_token_list_len));
+
+        //Extracting tokens
+        token_i = 0;
+        token_start_pnt = 0;
+        token_end_pnt = 0;
+
+        for(int char_i=0; char_i<text_len; char_i++)
+        {
+            current_char = input_text_buffer[char_i];
+
+            switch(current_char)
+            {
+                case '\n': delimiter = 1; break;
+                case '.': delimiter = 1; break;
+                case ':': delimiter = 1; break;
+                case ',': delimiter = 1; break;
+                case ';': delimiter = 1; break;
+                case '[': delimiter = 1; break;
+                case ']': delimiter = 1; break;
+                case '(': delimiter = 1; break;
+                case ')': delimiter = 1; break;
+                case ' ': delimiter = 1; break;
+                case '\t': delimiter = 1; break;
+                case '+': delimiter = 1; break;
+                case '-': delimiter = 1; break;
+                case '*': delimiter = 1; break;
+                case '/': delimiter = 1; break;
+                case '<': delimiter = 1; break;
+                case '>': delimiter = 1; break;
+                case '&': delimiter = 1; break;
+                case '|': delimiter = 1; break;
+                case '^': delimiter = 1; break;
+                case '!': delimiter = 1; break;
+                case '\'': delimiter = 1; break;
+                case '\"': delimiter = 1; break;
+                case '$': delimiter = 1; break;
+                case '#': delimiter = 1; break;
+                case '%': delimiter = 1; break;
+
+                default: delimiter = 0;
+            }
+
+            //Count tokens
+            if(delimiter)
+            {
+                if(current_char==last_delimiter)
+                {
+                    token_end_pnt++;
+                    token_start_pnt = token_end_pnt;
+                    continue;
+                }
+                last_delimiter = current_char;
+
+                //Adding delimter also as a token
+                if(!round)
+                {
+                    (*p_token_list_len)++;
+
+                }else
+                {
+                    (*p_token_list)[token_i].pointer = malloc(1);
+                    memcpy((*p_token_list)[token_i].pointer, input_text_buffer+char_i, 1);
+                    (*p_token_list)[token_i].size = 1;
+                    token_i++;
+                }
+
+                //extract token
+                token_len = token_end_pnt-token_start_pnt;
+                if(!token_len)
+                {
+                    token_end_pnt++;
+                    token_start_pnt = token_end_pnt;
+                    continue;
+                }
+
+                if(!round)
+                {
+                    (*p_token_list_len)++;
+
+                }else
+                {
+                    (*p_token_list)[token_i].pointer = malloc(token_len);
+                    memcpy((*p_token_list)[token_i].pointer, input_text_buffer+token_start_pnt, token_len);
+                    (*p_token_list)[token_i].size = token_len;
+                    token_i++;
+                }
+
+                token_start_pnt = token_end_pnt+1;
+                token_end_pnt++;
+
+            }else
+            {
+                token_end_pnt++;
+                last_delimiter = 'x';
+            }
+        }
+    }
+}
+/*
+void lexer(token** p_token_list, int* p_token_list_len, instruction** p_instruction_list, int* p_instruction_list_len)
+{
     int token_start_pnt;
     int token_end_pnt;
     int token_len;
@@ -406,75 +528,7 @@ void tokenizer(char* input_text_buffer, token** p_token_list, int* p_token_list_
     }
 }
 /*
-void lexer(char** token_list, int token_num, char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num)
-{
-    int instruction_start_pnt;
-    int instruction_end_pnt;
-    int instruction_len;
-
-    int instruction_i;
-    *p_instruction_num = 0;
-
-    int token_i;
-
-    char* current_token;
-
-    int round = 0;
-
-    for(round; round<2; round++)
-    {
-        if(round)
-        {
-            *p_instruction_list = malloc(sizeof(char*) * (*p_instruction_num));
-            *p_instruction_len_list = malloc(sizeof(int) * (*p_instruction_num));
-        }
-
-        //Extracting tokens
-        token_i = 0;
-
-        instruction_start_pnt = 0;
-        instruction_end_pnt = 0;
-        instruction_i = 0;
-
-        for(int token_i=0; token_i<token_num; token_i++)
-        {
-            current_token = token_list[token_i];
-
-            //Count tokens
-            if(!strcmp(current_token, "\n") || !strcmp(current_token, ";"))
-            {
-                instruction_len = instruction_end_pnt - instruction_start_pnt +1;
-
-                //Adding delimiter token
-
-                if(instruction_len)
-                {
-                    //Adding word token
-                    if(round)
-                    {
-                        (*p_instruction_list)[instruction_i] = (char**)malloc(sizeof(char*) * instruction_len);
-                        (*p_instruction_len_list)[instruction_i] = instruction_len;
-
-                        for(int i=0; i<instruction_len; i++)
-                            (*p_instruction_list)[instruction_i][i] = token_list[instruction_start_pnt + i];
-
-                    }else
-                    {
-                        (*p_instruction_num)++; //Count word token
-                    }
-
-                    instruction_i++;
-                }
-
-                instruction_start_pnt = instruction_end_pnt+1;
-            }
-
-            instruction_end_pnt++;
-        }
-    }
-}
-
-void parser(char**** p_instruction_list, int** p_instruction_len_list, int* p_instruction_num)
+void parser(instruction** p_instruction_list, int* p_instruction_list_len)
 {
     comment_parser();
 
@@ -566,5 +620,101 @@ void operation_parser()
 {
 
 }
+
+void tokenizer(char* input_text_buffer, token** p_token_list, int* p_token_list_len)
+{
+    int text_len = strlen(input_text_buffer);
+
+    int token_start_pnt;
+    int token_end_pnt;
+    int token_len;
+
+    int token_i;
+    *p_token_list_len = 0;
+
+    char current_char;
+    int delimiter;
+    char last_delimiter = 'x';
+
+    int round = 0;
+    for(round; round<2; round++)
+    {
+        if(round) *p_token_list = malloc(sizeof(token)* (*p_token_list_len));
+
+        //Extracting tokens
+        token_i = 0;
+        token_start_pnt = 0;
+        token_end_pnt = 0;
+
+        for(int char_i=0; char_i<text_len; char_i++)
+        {
+            current_char = input_text_buffer[char_i];
+
+            switch(current_char)
+            {
+                case '\n': delimiter = 1; break;
+                case '.': delimiter = 1; break;
+                case ':': delimiter = 1; break;
+                case ',': delimiter = 1; break;
+                case ';': delimiter = 1; break;
+                case '[': delimiter = 1; break;
+                case ']': delimiter = 1; break;
+                case '(': delimiter = 1; break;
+                case ')': delimiter = 1; break;
+                case ' ': delimiter = 1; break;
+                case '\t': delimiter = 1; break;
+                case '+': delimiter = 1; break;
+                case '-': delimiter = 1; break;
+                case '*': delimiter = 1; break;
+                case '/': delimiter = 1; break;
+                case '<': delimiter = 1; break;
+                case '>': delimiter = 1; break;
+                case '&': delimiter = 1; break;
+                case '|': delimiter = 1; break;
+                case '^': delimiter = 1; break;
+                case '!': delimiter = 1; break;
+                case '\'': delimiter = 1; break;
+                case '\"': delimiter = 1; break;
+                case '$': delimiter = 1; break;
+                case '#': delimiter = 1; break;
+                case '%': delimiter = 1; break;
+
+                default: delimiter = 0;
+            }
+
+            //Count tokens
+            if(delimiter)
+            {
+                if(current_char==last_delimiter){token_end_pnt++;token_start_pnt = token_end_pnt;continue;}
+
+                //extract token
+                token_len = token_end_pnt-token_start_pnt;
+                if(!token_len){token_end_pnt++;token_start_pnt = token_end_pnt;continue;}
+
+                if(!round)
+                {
+                    (*p_token_list_len)++;
+
+                }else
+                {
+                    (*p_token_list)[token_i].pointer = malloc(token_len);
+                    memcpy((*p_token_list)[token_i].pointer, input_text_buffer+token_start_pnt, token_len);
+                    (*p_token_list)[token_i].size = token_len;
+                    token_i++;
+                }
+
+                token_start_pnt = token_end_pnt+1;
+                last_delimiter = current_char;
+                token_end_pnt++;
+
+            }else
+            {
+                token_end_pnt++;
+                last_delimiter = 'x';
+            }
+        }
+    }
+}
+
 */
 

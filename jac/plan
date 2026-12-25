@@ -66,11 +66,12 @@ parser(char**** p_instruction_list, int** p_instruction_len_list, int* p_instruc
 
 instructions:
 MOV [destination], [source], [operation]\n
-;[comment]\n
 INT [action]\n
 CMP [condition], [source], [operation]\n
 JMP [address]\n
 WAIT [cycles], [label]\n
+
+memory manipulations:
 [name] DW [value]\n
 [name] DS [content]\n
 [parent].[name]\n
